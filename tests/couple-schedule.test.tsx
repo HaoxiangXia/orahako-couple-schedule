@@ -232,7 +232,7 @@ describe("manifest and store", () => {
       apiVersion: 1,
       kind: "feature",
       hosts: ["orahako.welain.com"],
-      inject: ["ui", "router", "i18n", "storage"],
+      inject: ["ui", "router", "i18n", "storage", "http"],
       providerIndependent: true,
     })
     expect(coupleManifest).not.toHaveProperty("customHosts")

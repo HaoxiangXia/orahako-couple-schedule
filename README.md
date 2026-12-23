@@ -36,6 +36,6 @@ bun run server.ts
 ## 权限说明
 
 - `hosts`: `["orahako.welain.com"]`（仅请求官方日历订阅链接）
-- `inject`: `["ui", "router", "i18n", "storage"]`
+- `inject`: `["ui", "router", "i18n", "storage", "http"]`
 - 可选注入：`schedule`（用于读取本人的宿主课表进行对照）
 - 所有订阅链接与缓存日程仅保存在本地存储中，不经过任何第三方服务器。

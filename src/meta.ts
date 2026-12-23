@@ -3,7 +3,7 @@ import { Heart } from "lucide-react"
 
 export const PLUGIN_ID = "campus.couple-schedule"
 export const ROUTE = "couple-schedule"
-export const INJECT = ["ui", "router", "i18n", "storage"] as const
+export const INJECT = ["ui", "router", "i18n", "storage", "http"] as const
 export const OPTIONAL_INJECT = ["schedule"] as const
 
 export const coupleManifest = {

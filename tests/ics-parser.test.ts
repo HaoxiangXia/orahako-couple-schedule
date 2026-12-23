@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { HttpRequest, HttpResponse } from "@orahako/sdk"
 import {
   fetchPartnerEvents,
   IcsParseError,
@@ -29,12 +30,14 @@ function vevent(properties: readonly string[]): string {
   return ["BEGIN:VEVENT", ...properties, "END:VEVENT"].join("\r\n")
 }
 
-function fakeResponse(body: string, status = 200): Response {
+function fakeHttpResponse(body: string, status = 200): HttpResponse {
   return {
-    ok: status >= 200 && status < 300,
     status,
+    headers: {},
+    url: FEED_URL,
     text: async () => body,
-  } as Response
+    arrayBuffer: async () => new TextEncoder().encode(body).buffer,
+  }
 }
 
 describe("normalizeFeedUrl", () => {
@@ -307,68 +310,76 @@ describe("parseIcsEvents", () => {
 })
 
 describe("fetchPartnerEvents", () => {
-  it("requests the feed with explicit no-store and omit options", async () => {
-    const fetchImpl = vi.fn(async () => fakeResponse("BEGIN:VCALENDAR\r\nEND:VCALENDAR"))
+  it("requests the feed via ctx.http.send with direct transport", async () => {
+    const send = vi.fn(async (_request: HttpRequest) =>
+      fakeHttpResponse("BEGIN:VCALENDAR\r\nEND:VCALENDAR"),
+    )
 
     const result = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      http: { send },
     })
 
     expect(result).toEqual({ ok: true, events: [] })
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe(FEED_URL)
-    expect(init).toMatchObject({
+    expect(send).toHaveBeenCalledTimes(1)
+    const request = send.mock.calls[0]?.[0]
+    expect(request).toMatchObject({
       method: "GET",
+      url: FEED_URL,
       headers: { Accept: "text/calendar" },
-      cache: "no-store",
-      credentials: "omit",
+      redirect: "follow",
+      transport: "direct",
+      expectedErrorStatuses: [404],
+      timeoutMs: 15_000,
     })
-    expect(init.signal).toBeInstanceOf(AbortSignal)
+    expect(request?.signal).toBeInstanceOf(AbortSignal)
   })
 
   it("maps HTTP, network, and parse failures", async () => {
     const notFound = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: vi.fn(async () => fakeResponse("", 404)) as unknown as typeof fetch,
+      http: { send: vi.fn(async () => fakeHttpResponse("", 404)) },
     })
     expect(notFound).toMatchObject({ ok: false, error: { kind: "notFound", status: 404 } })
 
     const httpError = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: vi.fn(async () => fakeResponse("", 500)) as unknown as typeof fetch,
+      http: { send: vi.fn(async () => fakeHttpResponse("", 500)) },
     })
     expect(httpError).toMatchObject({ ok: false, error: { kind: "http", status: 500 } })
 
     const network = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: vi.fn(async () => {
-        throw new Error("offline")
-      }) as unknown as typeof fetch,
+      http: {
+        send: vi.fn(async () => {
+          throw new Error("offline")
+        }),
+      },
     })
     expect(network).toMatchObject({ ok: false, error: { kind: "network" } })
 
     const invalid = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: vi.fn(async () => fakeResponse("not an ics")) as unknown as typeof fetch,
+      http: { send: vi.fn(async () => fakeHttpResponse("not an ics")) },
     })
     expect(invalid).toMatchObject({ ok: false, error: { kind: "parse" } })
 
     const truncated = await fetchPartnerEvents(FEED_URL, {
-      fetchImpl: vi.fn(async () =>
-        fakeResponse("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Broken"),
-      ) as unknown as typeof fetch,
+      http: {
+        send: vi.fn(async () =>
+          fakeHttpResponse("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Broken"),
+        ),
+      },
     })
     expect(truncated).toMatchObject({ ok: false, error: { kind: "parse" } })
   })
 
   it("aborts a stalled request at the configured timeout", async () => {
     vi.useFakeTimers()
-    const fetchImpl = vi.fn(
-      (_url: string, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+    const send = vi.fn(
+      (request: HttpRequest) =>
+        new Promise<HttpResponse>((_resolve, reject) => {
+          request.signal?.addEventListener("abort", () => reject(new Error("aborted")))
         }),
     )
 
     const pending = fetchPartnerEvents(FEED_URL, {
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      http: { send },
       timeoutMs: 1000,
     })
     await vi.advanceTimersByTimeAsync(1000)

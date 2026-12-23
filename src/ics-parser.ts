@@ -1,3 +1,4 @@
+import type { PluginHttpService } from "@orahako/sdk"
 import type {
   CoupleEvent,
   EventCategory,
@@ -378,7 +379,7 @@ export function parseDescriptionParts(description?: string): string[] {
 }
 
 export interface FetchPartnerOptions {
-  readonly fetchImpl?: typeof fetch
+  readonly http: Pick<PluginHttpService, "send">
   readonly timeoutMs?: number
   readonly signal?: AbortSignal
 }
@@ -389,7 +390,7 @@ export type FetchPartnerResult =
 
 export async function fetchPartnerEvents(
   url: string,
-  options: FetchPartnerOptions = {},
+  options: FetchPartnerOptions,
 ): Promise<FetchPartnerResult> {
   if (options.signal?.aborted) {
     return {
@@ -397,7 +398,6 @@ export async function fetchPartnerEvents(
       error: { kind: "network", message: "Calendar feed request was aborted" },
     }
   }
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch
   const timeoutMs = options.timeoutMs ?? 15_000
   const controller = new AbortController()
   let timedOut = false
@@ -413,12 +413,15 @@ export async function fetchPartnerEvents(
   }, timeoutMs)
 
   try {
-    const response = await fetchImpl(url, {
+    const response = await options.http.send({
       method: "GET",
+      url,
       headers: { Accept: "text/calendar" },
-      cache: "no-store",
-      credentials: "omit",
+      redirect: "follow",
+      timeoutMs,
       signal: controller.signal,
+      transport: "direct",
+      expectedErrorStatuses: [404],
     })
 
     if (response.status === 404) {
@@ -427,7 +430,7 @@ export async function fetchPartnerEvents(
         error: { kind: "notFound", status: 404, message: "Calendar feed was not found" },
       }
     }
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
       return {
         ok: false,
         error: {

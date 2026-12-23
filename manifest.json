@@ -11,6 +11,6 @@
   "description": "订阅 TA 的 Orahako 日历，实时查看 TA 的上课/考试状态与进度，并在同一张时间轴上对照双人课表与考试倒计时。",
   "categories": ["campus"],
   "providerIndependent": true,
-  "inject": ["ui", "router", "i18n", "storage"],
+  "inject": ["ui", "router", "i18n", "storage", "http"],
   "hosts": ["orahako.welain.com"]
 }

@@ -2,6 +2,7 @@ import {
   createObservableSource,
   definePlugin,
   type MutableObservableSource,
+  type PluginHttpService,
   type ScheduleEffectiveSnapshot,
 } from "@orahako/sdk"
 import { dictionary } from "./dictionary"
@@ -30,10 +31,11 @@ import type {
 
 type FetchEvents = (
   url: string,
-  options?: FetchPartnerOptions,
+  options?: Omit<FetchPartnerOptions, "http">,
 ) => Promise<FetchPartnerResult>
 
 interface SyncControllerOptions {
+  readonly http?: Pick<PluginHttpService, "send">
   readonly fetchEvents?: FetchEvents
   readonly now?: () => number
 }
@@ -67,7 +69,17 @@ export function createSyncController(
   store: CoupleStoreInstance,
   options: SyncControllerOptions = {},
 ): SyncController {
-  const fetchEvents = options.fetchEvents ?? fetchPartnerEvents
+  const fetchEvents: FetchEvents =
+    options.fetchEvents ??
+    ((url, requestOptions) => {
+      if (!options.http) {
+        return Promise.resolve({
+          ok: false,
+          error: { kind: "network", message: "HTTP service is not available" },
+        })
+      }
+      return fetchPartnerEvents(url, { ...requestOptions, http: options.http })
+    })
   const now = options.now ?? Date.now
   const syncingSource = createObservableSource(false)
   let requestSeq = 0
@@ -265,7 +277,7 @@ export const couplePlugin = definePlugin({
   apply(ctx) {
     ctx.i18n.register(dictionary)
     const store = coupleStore.create(ctx.storage)
-    const controller = createSyncController(store)
+    const controller = createSyncController(store, { http: ctx.http })
     const scheduleSource =
       ctx.schedule?.state ??
       createObservableSource<ScheduleEffectiveSnapshot | undefined>(undefined)
