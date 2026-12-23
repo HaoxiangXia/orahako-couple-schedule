@@ -1,0 +1,8 @@
+node_modules/
+dist/
+preview/dist/
+preview/node_modules/
+*.zip
+Screenshot_*.jpg
+reference.jpg
+.DS_Store

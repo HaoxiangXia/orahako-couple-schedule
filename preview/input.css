@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* 预览用：与宿主一致的 class 版 dark 变体 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 宿主 Tailwind 里预置的命名 data 变体（ui-primitives 依赖） */
+@custom-variant data-open (&[data-open]);
+@custom-variant data-closed (&[data-closed]);
+@custom-variant data-active (&[data-active]);
+@custom-variant data-checked (&[data-checked]);
+@custom-variant data-unchecked (&[data-unchecked]);
+@custom-variant data-disabled (&[data-disabled]);
+@custom-variant data-inset (&[data-inset]);
+@custom-variant data-placeholder (&[data-placeholder]);
+@custom-variant data-horizontal (&:is([data-orientation="horizontal"], [data-horizontal]));
+@custom-variant data-vertical (&:is([data-orientation="vertical"], [data-vertical]));
+
+@source "../src/**/*.{ts,tsx}";
+@source "../node_modules/@orahako/ui-primitives/dist/**/*.js";
+@source "./main.tsx";
+@source "./index.html";
+
+/* 宿主语义 token（近似值定义在 index.html 的 :root） */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

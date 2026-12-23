@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>情侣课表 · 本地预览</title>
+    <link rel="stylesheet" href="./dist/tailwind.css" />
+    <link rel="stylesheet" href="./dist/plugin.css" />
+    <style>
+      /* 宿主设计 token 的近似值（light），仅用于本地预览 */
+      :root {
+        --background: #f5f7fb;
+        --foreground: #0f172a;
+        --card: #ffffff;
+        --card-foreground: #0f172a;
+        --popover: #ffffff;
+        --popover-foreground: #0f172a;
+        --primary: #2f6fed;
+        --primary-foreground: #ffffff;
+        --secondary: #f1f5f9;
+        --secondary-foreground: #0f172a;
+        --muted: #f1f5f9;
+        --muted-foreground: #64748b;
+        --accent: #f1f5f9;
+        --accent-foreground: #0f172a;
+        --destructive: #ef4444;
+        --destructive-foreground: #ffffff;
+        --border: #e2e8f0;
+        --input: #e2e8f0;
+        --ring: #2f6fed;
+        --radius: 0.75rem;
+      }
+      .dark {
+          --background: #0b1120;
+          --foreground: #e5e7eb;
+          --card: #111827;
+          --card-foreground: #e5e7eb;
+          --popover: #111827;
+          --popover-foreground: #e5e7eb;
+          --primary: #60a5fa;
+          --primary-foreground: #0b1120;
+          --secondary: #1f2937;
+          --secondary-foreground: #e5e7eb;
+          --muted: #1f2937;
+          --muted-foreground: #9ca3af;
+          --accent: #1f2937;
+          --accent-foreground: #e5e7eb;
+          --destructive: #f87171;
+          --destructive-foreground: #0b1120;
+          --border: #374151;
+          --input: #374151;
+          --ring: #60a5fa;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC",
+          "Microsoft YaHei", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        min-height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // 预览用：?now=HH:MM 伪造当前时间（仅影响本页）
+      ;(function () {
+        var raw = new URLSearchParams(location.search).get("now")
+        if (!raw) return
+        var parts = raw.split(":").map(Number)
+        var target = new Date()
+        target.setHours(parts[0] || 0, parts[1] || 0, 0, 0)
+        var offset = target.getTime() - Date.now()
+        var RealDate = Date
+        function FakeDate() {
+          var args = Array.prototype.slice.call(arguments)
+          if (args.length === 0) return new RealDate(RealDate.now() + offset)
+          return new (Function.prototype.bind.apply(RealDate, [null].concat(args)))()
+        }
+        FakeDate.prototype = RealDate.prototype
+        FakeDate.now = function () {
+          return RealDate.now() + offset
+        }
+        FakeDate.parse = RealDate.parse
+        FakeDate.UTC = RealDate.UTC
+        window.Date = FakeDate
+      })()
+    </script>
+    <script type="module" src="./dist/main.js"></script>
+  </body>
+</html>
